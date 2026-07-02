@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>여행 일정 플래너</title>
+  <style>
+    :root {
+      --bg: #f5f7fa; --card: #fff; --border: #e2e8f0; --text: #1e293b;
+      --muted: #64748b; --primary: #2563eb; --primary-dark: #1d4ed8; --accent: #f97316;
+      --danger: #dc2626; --danger-dark: #b91c1c; --success: #16a34a; --success-dark: #15803d;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Segoe UI','Malgun Gothic',system-ui,sans-serif; background: var(--bg); color: var(--text); }
+    .app { max-width: 1400px; margin: 0 auto; padding: 16px; }
+    .app-header h1 { margin: 0 0 4px; font-size: 26px; }
+    .app-header p { margin: 0 0 16px; color: var(--muted); }
+    .layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+    .sidebar { position: sticky; top: 16px; }
+    .pref-form { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+    .pref-form h2 { margin: 0; font-size: 18px; }
+    .pref-form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+    .pref-form select { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-weight: 400; }
+    fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin: 0; }
+    legend { font-size: 14px; font-weight: 600; padding: 0 6px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { border: 1px solid var(--border); background: #fff; border-radius: 20px; padding: 6px 12px; font-size: 13px; cursor: pointer; transition: all .15s; }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .error { color: var(--danger); font-size: 13px; margin: 0; }
+    button.primary { background: var(--primary); color: #fff; border: none; border-radius: 8px; padding: 12px; font-size: 15px; font-weight: 600; cursor: pointer; }
+    button.primary:hover { background: var(--primary-dark); }
+    .form-btns { display: flex; gap: 8px; }
+    .form-btns .primary { flex: 1; }
+    button.ghost { background: #fff; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; font-size: 14px; cursor: pointer; }
+    button.ghost:hover { background: #f1f5f9; }
+
+    .placeholder { background: var(--card); border: 1px dashed var(--border); border-radius: 12px; padding: 60px 20px; text-align: center; color: var(--muted); }
+
+    /* 상단 툴바 */
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .btn { border: none; border-radius: 8px; padding: 11px 18px; font-size: 14px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    .btn-share { background: var(--success); color: #fff; }
+    .btn-share:hover { background: var(--success-dark); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: var(--danger-dark); }
+
+    .banner { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 12px 16px; border-radius: 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; }
+
+    #planArea { display: none; }
+    .plan-area { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 1200px) { .plan-area { grid-template-columns: 1fr; } }
+    .plan-list { max-height: calc(100vh - 180px); overflow-y: auto; padding-right: 4px; }
+    .itinerary h2 { margin: 0 0 12px; font-size: 20px; }
+    .days-count { font-size: 13px; background: var(--accent); color: #fff; padding: 2px 8px; border-radius: 10px; vertical-align: middle; }
+
+    .day-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .day-tab { background: #fff; border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .day-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .day-tab:hover:not(.active) { background: #f1f5f9; }
+
+    .day-block { margin-bottom: 20px; }
+    .day-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-left: 4px solid var(--primary); padding-left: 8px; }
+    .day-head h3 { margin: 0; font-size: 16px; }
+    .add-btn { background: #eef2ff; color: var(--primary); border: none; border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .add-btn:hover { background: #e0e7ff; }
+
+    .add-form { display: none; flex-direction: column; gap: 8px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+    .add-form.open { display: flex; }
+    .add-form .row { display: flex; gap: 8px; }
+    .add-form input, .add-form select { flex: 1; padding: 7px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-family: inherit; }
+    .add-form .actions { display: flex; gap: 8px; }
+    .add-form .save { background: var(--primary); color: #fff; border: none; border-radius: 6px; padding: 7px 14px; font-size: 13px; cursor: pointer; }
+    .add-form .cancel { background: #fff; color: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 7px 14px; font-size: 13px; cursor: pointer; }
+
+    .place-card { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; transition: box-shadow .15s, border-color .15s; cursor: pointer; }
+    .place-card textarea { cursor: text; }
+    .place-card.meal { background: #fffdf5; border-color: #fde68a; }
+    .place-card.selected { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(37,99,235,.2); }
+    .del-btn { position: absolute; top: 8px; right: 10px; border: none; background: transparent; color: #94a3b8; font-size: 20px; line-height: 1; cursor: pointer; }
+    .del-btn:hover { color: var(--danger); }
+    .place-head { display: flex; justify-content: space-between; align-items: center; cursor: pointer; padding-right: 26px; gap: 8px; }
+    .place-head .time { font-size: 13px; font-weight: 700; color: var(--primary); white-space: nowrap; }
+    .cat { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #eef2ff; color: #4338ca; text-align: right; }
+    .cat.meal-cat { background: #fef3c7; color: #b45309; }
+    .rating { color: #f59e0b; font-weight: 700; }
+    .place-card h4 { margin: 6px 0 4px; font-size: 16px; cursor: pointer; }
+    .place-card .desc { margin: 0 0 8px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .card-links { display: flex; gap: 12px; margin-bottom: 8px; }
+    .card-links a { font-size: 12px; color: var(--primary); text-decoration: none; }
+    .card-links a:hover { text-decoration: underline; }
+    .memo-wrap { position: relative; }
+    .memo-wrap textarea { width: 100%; min-height: 46px; resize: vertical; border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-size: 13px; font-family: inherit; }
+    .saved-tag { position: absolute; right: 8px; bottom: 8px; font-size: 11px; color: var(--success); background: #f0fdf4; padding: 1px 6px; border-radius: 6px; }
+
+    .plan-map { position: sticky; top: 16px; }
+    #mapFrame { width: 100%; height: calc(100vh - 180px); min-height: 400px; border: 1px solid var(--border); border-radius: 12px; background: #e2e8f0; }
+
+    /* 토스트 팝업 */
+    .toast { position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%) translateY(20px); background: #1e293b; color: #fff; padding: 12px 22px; border-radius: 24px; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 1200; box-shadow: 0 4px 16px rgba(0,0,0,.25); max-width: calc(100vw - 32px); text-align: center; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* 공유 시트 */
+    .share-sheet { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 1100; align-items: center; justify-content: center; }
+    .share-sheet-inner { background: #fff; border-radius: 16px; padding: 20px; width: 340px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; gap: 10px; }
+    .share-sheet-inner h3 { margin: 0 0 6px; font-size: 17px; text-align: center; }
+    .ss-btn { border: 1px solid var(--border); background: #f8fafc; border-radius: 10px; padding: 14px; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left; }
+    .ss-btn:hover { background: #eef2ff; }
+    .ss-close { border: none; background: transparent; color: var(--muted); padding: 8px; font-size: 14px; cursor: pointer; }
+
+    /* ===== 모바일 최적화 ===== */
+    @media (max-width: 640px) {
+      .app { padding: 12px; }
+      .app-header h1 { font-size: 21px; }
+      .app-header p { font-size: 13px; margin-bottom: 12px; }
+      .layout { gap: 12px; }
+      .sidebar { position: static; }
+      .pref-form { padding: 16px; }
+      .plan-map { position: static; }
+      .plan-list { max-height: none; overflow: visible; padding-right: 0; }
+      #mapFrame { height: 55vh; min-height: 280px; }
+      .toolbar { gap: 8px; }
+      .toolbar .btn { flex: 1; justify-content: center; padding: 12px 10px; }
+      .day-tabs { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+      .day-tab { white-space: nowrap; flex: 0 0 auto; }
+      .place-card h4 { font-size: 15px; }
+      .add-form .row { flex-direction: column; }
+      .share-sheet { align-items: flex-end; }
+      .share-sheet-inner { width: 100%; max-width: 100%; border-radius: 16px 16px 0 0; padding-bottom: 28px; }
+      .ss-btn { padding: 16px; font-size: 15px; }
+      .banner { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <h1>🗺️ 여행 일정 플래너</h1>
+      <p>도시와 기간, 성향을 선택하면 세부 일정을 자동으로 만들어 드려요.</p>
+    </header>
+    <div class="layout">
+      <aside class="sidebar" id="sidebar">
+        <form class="pref-form" id="prefForm">
+          <h2>여행 정보 입력</h2>
+          <label>여행 도시
+            <select id="citySelect"></select>
+          </label>
+          <label>여행 기간
+            <select id="durationSelect"></select>
+          </label>
+          <fieldset>
+            <legend>여행 성향 (관심사)</legend>
+            <div class="chips" id="interestChips"></div>
+          </fieldset>
+          <label>여행 페이스
+            <select id="paceSelect"></select>
+          </label>
+          <p class="error" id="formError" style="display:none"></p>
+          <div class="form-btns">
+            <button type="submit" class="primary">일정 자동 생성</button>
+            <button type="button" class="ghost" id="resetBtn">초기화</button>
+          </div>
+        </form>
+      </aside>
+
+      <main class="main">
+        <div id="banner" class="banner" style="display:none"></div>
+
+        <div id="planArea">
+          <div class="toolbar">
+            <button type="button" class="btn btn-share" id="shareBtn">🔗 링크 공유하기</button>
+            <button type="button" class="btn btn-share" id="saveCloudBtn" style="display:none">💾 변경사항 저장</button>
+          </div>
+          <div class="plan-area">
+            <div class="plan-list"><div class="itinerary" id="itinerary"></div></div>
+            <div class="plan-map"><iframe id="mapFrame" src="about:blank" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+          </div>
+        </div>
+
+        <div id="placeholder" class="placeholder">
+          <p>왼쪽에서 여행 정보를 선택하고 <strong>일정 자동 생성</strong>을 눌러보세요.</p>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 공유 시트 -->
+  <div id="shareSheet" class="share-sheet">
+    <div class="share-sheet-inner">
+      <h3>공유하기</h3>
+      <button type="button" id="ss-device" class="ss-btn">📱 기기로 공유 (카카오톡·메시지 등)</button>
+      <button type="button" id="ss-email" class="ss-btn">✉️ 이메일로 보내기</button>
+      <button type="button" id="ss-copy" class="ss-btn">🔗 링크 복사</button>
+      <button type="button" id="ss-close" class="ss-close">닫기</button>
+    </div>
+  </div>
+
+  <!-- 토스트 -->
+  <div id="toast" class="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

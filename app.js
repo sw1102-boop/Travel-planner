@@ -595,7 +595,7 @@ function addCustomItem(dayNumber, el) {
 
 // [구글 스프레드시트 연동] 아래 url 에 Apps Script 웹앱 주소(...exec)를 넣으면
 // 실시간 DB 방식으로 동작합니다. 비워두면 링크에 데이터를 담는 방식으로 동작합니다.
-const CLOUD = { url: '' };
+const CLOUD = { url: 'https://script.google.com/macros/s/AKfycbxSZz6N3u2IZvci_baaPDQq_J4SMf0gdvanehayAoMPWSfSqpR0-BT0k4GJY30rI322/exec' };
 function cloudEnabled() { return !!CLOUD.url; }
 
 let sharedMode = false;    // 공유 링크로 열람 중인지
